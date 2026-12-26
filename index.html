@@ -45,7 +45,7 @@ dl{margin:0;display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;f
  <dl>
   <dt>Komputer</dt><dd>mysz celuje i strzela, 1 i 2 zmieniają broń, WASD chodzi, spacja skacze, F podnosi rękę, G woła GROMA-7</dd>
   <dt>Telefon</dt><dd>przeciągnij, by się rozejrzeć, stuknij, by strzelić, i użyj przycisków „Idź”, „Ręka”, „Skacz” i „GROM”</dd>
-  <dt>Quest 3</dt><dd>spust strzela, A lub X zmienia broń, B lub Y woła GROMA-7, a boczny przycisk pokazuje prawdziwy pokój</dd>
+  <dt>Quest 3</dt><dd>lewa gałka chodzi, prawa obraca, spust strzela, A lub X zmienia broń, B lub Y woła GROMA-7, a boczny przycisk pokazuje prawdziwy pokój</dd>
  </dl>
 </main>
 <div id="hud" hidden>
@@ -247,7 +247,7 @@ function solve(a,sh,wr,yq,on){a.u.visible=a.f.visible=on;if(!on)return;const L1=
 function grip(g,on){g.children.forEach(o=>{if(o.userData.o)o.visible=!on;if(o.userData.c)o.visible=on})}
 function wear(dt){const on=xrOn?!peek:phase!=='title';me.visible=on;mine.forEach((g,i)=>{g.visible=on&&!xrOn;grip(g,armed&&i===1)});ctrls.forEach((c,i)=>{const g=c.userData.g;if(g){grip(g,armed);if(guns[i].parent!==(xrOn?g:mine[i]))(xrOn?g:mine[i]).add(guns[i])}});if(!xrOn&&guns[1].parent!==mine[1])mine[1].add(guns[1]);guns[0].visible=xrOn;if(!on)return;
  const hy=Math.atan2(-look.x,-look.z);let d=Math.atan2(Math.sin(hy-byaw),Math.cos(hy-byaw));if(Math.abs(look.y)<.93)byaw+=d*Math.min(1,dt*(Math.abs(d)>.5?7:3));if(!xrOn)byaw=yaw;
- const yq=new T.Quaternion().setFromAxisAngle(UP,byaw),fl=xrOn?0:(phase==='mars'?H(head.x-mars.position.x,head.z-mars.position.z)+(air?air-1:0):0),at=(x,y,z)=>V(x,y,z).applyQuaternion(yq).add(head);
+ const yq=new T.Quaternion().setFromAxisAngle(UP,byaw),fl=xrOn?rig.y:(phase==='mars'?H(head.x-mars.position.x,head.z-mars.position.z)+(air?air-1:0):0),at=(x,y,z)=>V(x,y,z).applyQuaternion(yq).add(head);
  body.visible=!xrOn||phase!=='scan';body.position.copy(head);body.quaternion.copy(yq);body.updateMatrixWorld();const hip=head.y-.8-fl;for(const g of body.userData.legs){g.l.position.y=fl-head.y;g.a.position.y=hip/2+.04;g.a.scale.y=Math.max(.2,hip/1.17);g.st.position.y=hip*.62;g.l.position.z=.07+(xrOn?0:Math.sin(wk)*g.q*.1*(moving?1:0))}
  lift+=((want?1:0)-lift)*Math.min(1,dt*6);
  arms.forEach((a,i)=>{const sh=at(a.q*.2,-.32,.07);if(xrOn){const c=ctrls.find(c=>c.userData.src&&c.userData.src.handedness===(a.q<0?'left':'right'));if(!c)return solve(a,sh,sh,yq,false);c.updateWorldMatrix(true,false);solve(a,sh,V(0,0,.06).applyMatrix4(c.matrixWorld),yq,true)}
@@ -260,7 +260,7 @@ const ctrls=[0,1].map(i=>{const c=R.xr.getController(i),ln=new T.Line(bg,new T.L
 const ray=c=>{c.updateWorldMatrix(true,false);return[V().setFromMatrixPosition(c.matrixWorld),V(0,0,-1).transformDirection(c.matrixWorld)]};
 let sc=null;const marks=new T.Group(),ring=mesh(new T.RingGeometry(.05,.075,24).rotateX(-PI/2),new T.MeshBasicMaterial({color:0xffffff,side:2,depthTest:false}),scene,0,0,0,false),wire=new T.LineSegments(new T.BufferGeometry(),new T.LineBasicMaterial({color:0xff9a4d}));wire.frustumCulled=false;ring.visible=false;scene.add(marks,wire);
 function wireRoom(p,h){const v=[];p&&p.forEach((a,i)=>{const b=p[(i+1)%p.length];for(const y of[.01,h])v.push(a[0],y,a[1],b[0],y,b[1]);v.push(a[0],0,a[1],a[0],h,a[1])});wire.geometry.dispose();wire.geometry=new T.BufferGeometry();wire.geometry.setAttribute('position',new T.Float32BufferAttribute(v,3));wire.visible=!!v.length}
-function beginScan(){stopWar();roomG.clear();td=[];tiles=null;guard=null;furn=[];morph=-1;sc={pts:[],mode:'pts',no:false,h:2.6,w:0,auto:null};marks.clear();wireRoom(null);phase='scan';scanSay()}
+function beginScan(){rigReset();stopWar();roomG.clear();td=[];tiles=null;guard=null;furn=[];morph=-1;sc={pts:[],mode:'pts',no:false,h:2.6,w:0,auto:null};marks.clear();wireRoom(null);phase='scan';scanSay()}
 function scanSay(){const n='Skan pokoju';if(sc.mode==='ask')return say(n,'Mam ten pokój ze skanu gogli. Spust: użyj go. Boczny przycisk: zaznacz ręcznie.');if(sc.mode==='h')return say(n,'Wyceluj w miejsce, gdzie ściana styka się z sufitem, i naciśnij spust.');
  say(n,sc.pts.length<3?`Odsuń meble. Wyceluj w róg przy podłodze i naciśnij spust. Zaznaczone rogi: ${sc.pts.length}.`:`Rogi: ${sc.pts.length}. Zaznacz następny albo kliknij pierwszy, żeby zamknąć.`)}
 const floorHit=(o,d)=>{if(d.y>-.05)return null;const t=-o.y/d.y;return t>9?null:o.clone().addScaledVector(d,t)};
@@ -549,19 +549,19 @@ let touchT=0;
 function touch(dt){touchT-=dt;if(touchT>0)return;for(const c of ctrls)if(c.userData.src){const w=V(0,0,-.08).applyMatrix4(c.matrixWorld);for(const a of acts)if(a.on()&&a.o.getWorldPosition(bp).distanceTo(w)<.1){touchT=.7;a.fn();return}}}
 
 /* LEVEL 1 */
-function goMars(){phase='mars';calm=0;go2('mars');say('Gdzie jest mój dom?','Nie pamiętasz, skąd jesteś. Został ci tylko statek, który przyleciał tu z tobą.',7)}
+function goMars(){phase='mars';calm=0;go2('mars');say('Gdzie jest mój dom?','Nie pamiętasz, skąd jesteś. Został ci tylko statek, który przyleciał tu z tobą.'+(xrOn?' Lewą gałką chodzisz, prawą się obracasz.':''),7)}
 function goEarth(){phase='earth';stepN=0;rocket.visible=true;go2('earth');const p=room.poly;let b=null;for(let i=0;i<90;i++){const xs=p.map(q=>q[0]),zs=p.map(q=>q[1]),x=rnd(Math.min(...xs),Math.max(...xs)),z=rnd(Math.min(...zs),Math.max(...zs));if(!inside(p,x,z)||edgeD(p,x,z)<.55||furn.some(f=>Math.hypot(x-f.x,z-f.z)<f.q+.45))continue;const d=Math.hypot(x-head.x,z-head.z);if(!b||d>b[2]&&d<2.6)b=[x,z,d]}ringAt.set(b?b[0]:room.c[0],.03,b?b[1]:room.c[1]);
- say('Level 1: Ziemia','To kosmodrom. Najpierw chodzenie: wejdź w żółty krąg.')}
+ say('Level 1: Ziemia',xrOn?'Lewą gałką chodzisz, prawą się obracasz. Wejdź w żółty krąg.':'To kosmodrom. Najpierw chodzenie: wejdź w żółty krąg.')}
 function earthTick(dt){if(phase!=='earth')return;const hx=head.x,hz=head.z;
  ring2.visible=stepN===0&&!peek;ring2.position.copy(ringAt);beam.material.opacity=.18+.08*Math.sin(time*4);mark.visible=stepN===3;mark.position.y=35.5+Math.sin(time*3)*.8;mark.rotation.y=time;
  if(stepN===0&&Math.hypot(hx-ringAt.x,hz-ringAt.z)<.45){stepN=1;want=false;jingle([520,780]);say('Dobrze!',xrOn?'Teraz podnieś rękę nad oczy i obejrzyj kombinezon.':'Teraz podnieś rękę. Na komputerze to klawisz F, a na telefonie przycisk „Ręka”.')}
  else if(stepN===1&&(xrOn?ctrls.some(c=>c.userData.src&&V().setFromMatrixPosition(c.matrixWorld).y>head.y-.08):lift>.85)){stepN=2;calm=0;jingle([520,780]);say('Świetny kombinezon!','Teraz strzelnica.',2)}
  else if(stepN===2&&!fight&&(calm+=dt)>2)startPick();
- else if(stepN===3&&!xrOn&&Math.hypot(hx-earth.position.x-RK.x,hz-earth.position.z-RK.z)<9)board()}
-function rangeDone(){fight='';wipe();arm(false);stat();stepN=3;jingle([520,660,780,1040]);say('Level 1 ukończony',`Celność ${acc()}%. Rakieta czeka. Wyceluj w nią i strzel, żeby wsiąść.`)}
+ else if(stepN===3&&Math.hypot(hx-earth.position.x-RK.x,hz-earth.position.z-RK.z)<9)board()}
+function rangeDone(){fight='';wipe();arm(false);stat();stepN=3;jingle([520,660,780,1040]);say('Level 1 ukończony',`Celność ${acc()}%. Rakieta czeka. Podejdź do niej albo wyceluj i strzel, żeby wsiąść.`)}
 function board(){if(stepN!==3)return;stepN=4;jingle([440,660,880]);blink(startShip)}
 /* LEVEL 2 */
-function startShip(){wipe();fight='';arm(false);phase='ship';launch=false;dayN=0;shipT=0;fast=!xrOn;LEN=fast?28:290;shipPhase='wait';rocket.visible=false;mark.visible=ring2.visible=false;if(!xrOn){cam.position.set(room.c[0],1.68,room.c[1]+.9);yaw=pitch=0;look.set(0,0,-1)}buildShip();go2('ship');earth.position.set(room.c[0]-RK.x,-26,room.c[1]-RK.z);space.visible=false;white.material.opacity=0;ship.children.forEach(o=>o!==cabin&&o.position.set(room.c[0],1.4,room.c[1]));say('Level 2: lot na Marsa','Jesteś w rakiecie. Wyceluj w czerwony przycisk i strzel, żeby wystartować.')}
+function startShip(){rigReset();wipe();fight='';arm(false);phase='ship';launch=false;dayN=0;shipT=0;fast=!xrOn;LEN=fast?28:290;shipPhase='wait';rocket.visible=false;mark.visible=ring2.visible=false;if(!xrOn){cam.position.set(room.c[0],1.68,room.c[1]+.9);yaw=pitch=0;look.set(0,0,-1)}buildShip();go2('ship');earth.position.set(room.c[0]-RK.x,-26,room.c[1]-RK.z);space.visible=false;white.material.opacity=0;ship.children.forEach(o=>o!==cabin&&o.position.set(room.c[0],1.4,room.c[1]));say('Level 2: lot na Marsa','Jesteś w rakiecie. Wyceluj w czerwony przycisk i strzel, żeby wystartować.')}
 const bp=V();
 function ignite(){launch=true;shipT=-5.99;btn.position.y=-.02;snd(200,500,.3,{type:'triangle',vol:.3})}
 let lastN=0,rum=0,dayN=0;
@@ -587,7 +587,7 @@ function shipTick(dt){
  if(t>=30)mars.position.y=-130*(1-ss(29.5,35,t))**1.6;
  if(at(35)){thud();snd(70,30,.8,{type:'sawtooth',vol:.25,noise:300});say('Wylądowaliśmy!','Otwieram statek.',2.5)}
  if(t>36.5)cabin.position.y=-(room.h+.3)*ss(36.5,39.5,t);
- if(at(39.6)){phase='mars';puff.visible=false;LIT.color.set(0xffe6a8);wallM.emissive.set(0);statS=null;stat();furnLook();mars.position.y=0;cabin.clear();calm=0;if(!xrOn)cam.position.y=1.68;if(picked)arm(true);say('Gdzie jest mój dom?','Nie pamiętasz, skąd jesteś. Został ci tylko statek, który przyleciał tu z tobą.',7)}}
+ if(at(39.6)){phase='mars';puff.visible=false;LIT.color.set(0xffe6a8);wallM.emissive.set(0);statS=null;stat();furnLook();mars.position.y=0;cabin.clear();calm=0;if(!xrOn)cam.position.y=1.68;if(picked)arm(true);say('Gdzie jest mój dom?','Nie pamiętasz, skąd jesteś. Został ci tylko statek, który przyleciał tu z tobą.'+(xrOn?' Lewą gałką chodzisz, prawą się obracasz.':''),7)}}
 function vis(ok){mars.visible=ok&&place==='mars';earth.visible=ok&&(place==='earth'||place==='ship'&&shipT<9.6);ship.visible=ok&&phase==='ship'}
 function steamTick(){if(!earth.visible)return;const p=steam.geometry.attributes.position,on=phase==='ship'&&launch&&shipT>-1.5;steam.material.size=on?9:3.2;steam.material.opacity=on?.6:.32;for(let i=0;i<60;i++){const k=(time*(on?.6:.18)+i/60)%1,a=i*2.4;p.setXYZ(i,RK.x+Math.cos(a)*(2+k*(on?26:7)),1.8+k*(on?7:3.4)*(.4+.6*Math.sin(i)**2),RK.z+Math.sin(a)*(2+k*(on?26:7)))}p.needsUpdate=true}
 function sunAt(hx,hz){sun.target.position.set(hx*.85,0,hz*.85-(place==='mars'?4:3));sun.position.copy(sun.target.position).addScaledVector(SUN,45)}
@@ -657,38 +657,57 @@ addEventListener('keydown',e=>{if(phase==='title'||xrOn)return;key[e.code]=1;if(
 addEventListener('keyup',e=>delete key[e.code]);addEventListener('blur',()=>{for(const k in key)delete key[k];go=mdown=false});
 const gb=$('#go');gb.addEventListener('pointerdown',e=>{go=true;try{gb.setPointerCapture(e.pointerId)}catch(_){}});for(const n of['pointerup','pointercancel','lostpointercapture'])gb.addEventListener(n,()=>go=false);gb.addEventListener('contextmenu',e=>e.preventDefault());$('#jump').addEventListener('pointerdown',jump);$('#hand').onclick=()=>want=!want;$('#grom').onclick=g7call_;$('#swap').onclick=()=>armed&&setW(1-wi);
 
+/* ---------- gałki w goglach: świat zostaje na miejscu, a pokój jedzie razem z graczem ---------- */
+const rig={x:0,y:0,z:0,a:0};let rigNew=false,snapOk=true,tun=0,stepD=0;
+const rigP=(x,z)=>{const c=Math.cos(rig.a),n=Math.sin(rig.a);return[c*x+n*z+rig.x,-n*x+c*z+rig.z]};
+function rigRoom(){rigNew=false;roomG.position.set(rig.x,rig.y,rig.z);roomG.rotation.y=rig.a;if(!room)return;room.bp=room.bp||room.poly.map(q=>[...q]);room.bc=room.bc||[...room.c];room.poly=room.bp.map(q=>rigP(...q));room.c=rigP(...room.bc);for(const f of furn){if(f.bx===undefined){f.bx=f.x;f.bz=f.z}[f.x,f.z]=rigP(f.bx,f.bz)}}
+let baseRef=null;
+function rigSpace(){if(!baseRef)return;const c=Math.cos(rig.a),n=Math.sin(rig.a),h=-rig.a/2;R.xr.setReferenceSpace(baseRef.getOffsetReferenceSpace(new XRRigidTransform({x:-(c*rig.x-n*rig.z),y:-rig.y,z:-(n*rig.x+c*rig.z)},{x:0,y:Math.sin(h),z:0,w:Math.cos(h)})));rigNew=true}
+function rigReset(){if(rig.x||rig.y||rig.z||rig.a){const x=head.x-rig.x,z=head.z-rig.z,c=Math.cos(rig.a),n=Math.sin(rig.a);head.set(c*x-n*z,head.y-rig.y,n*x+c*z);look.applyAxisAngle(UP,-rig.a);rig.x=rig.y=rig.z=rig.a=0;rigRoom()}if(baseRef)R.xr.setReferenceSpace(baseRef);tun=0}
+const tunnel=new T.Mesh(new T.RingGeometry(.55,6,48,1),new T.ShaderMaterial({transparent:true,depthTest:false,depthWrite:false,uniforms:{a:{value:0}},vertexShader:'varying float r;void main(){r=length(position.xy);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying float r;uniform float a;void main(){gl_FragColor=vec4(.1,.04,.03,smoothstep(.6,1.15,r)*a);}'}));tunnel.position.z=-1;tunnel.renderOrder=96;tunnel.visible=false;tunnel.frustumCulled=false;cam.add(tunnel);
+const stick=h=>{const c=ctrls.find(c=>c.userData.src&&c.userData.src.handedness===h),g=c&&c.userData.src.gamepad;if(!g)return[0,0];const a=g.axes,k=a.length>3?2:0,f=v=>Math.abs(v)<.18?0:(v-Math.sign(v)*.18)/.82;return[f(a[k]||0),f(a[k+1]||0)]};
+const openAt=(x,z)=>{const o=place==='mars'?mars.position:earth.position,f=furn;furn=[];const q=free(x-o.x,z-o.z);furn=f;return q};
+function sticks(dt){if(!xrOn||!baseRef)return;const ok=(phase==='mars'||phase==='earth')&&!peek;let ch=false,go2_=0;
+ if(ok){const[mx,my]=stick('left'),[tx]=stick('right'),l=Math.hypot(mx,my);
+  if(l>0){const f=flat(),v=2.2*dt/Math.max(1,l),dx=(-f.x*my-f.z*mx)*v,dz=(-f.z*my+f.x*mx)*v,st=!openAt(head.x,head.z);let ax=0,az=0;if(st||openAt(head.x+dx,head.z))ax=dx;if(st||openAt(head.x+ax,head.z+dz))az=dz;
+   if(ax||az){rig.x+=ax;rig.z+=az;ch=true;go2_=1;stepD+=Math.hypot(ax,az);if(stepD>.75){stepD=0;step();if(place==='mars')foot(head.x-mars.position.x,head.z-mars.position.z,Math.atan2(-f.x,-f.z),(wk^=1)?1:-1)}}}
+  if(Math.abs(tx)<.35)snapOk=true;else if(snapOk&&Math.abs(tx)>.6){snapOk=false;const d=-Math.sign(tx)*PI/6,c=Math.cos(d),n=Math.sin(d),x=rig.x-head.x,z=rig.z-head.z;rig.a+=d;rig.x=head.x+c*x+n*z;rig.z=head.z-n*x+c*z;ch=true}
+  const y=gnd(head.x,head.z),e=y-rig.y;if(Math.abs(e)>.002){rig.y+=e*Math.min(1,dt*10);ch=true}}
+ tun+=((go2_?.85:0)-tun)*Math.min(1,dt*7);tunnel.visible=tun>.02;tunnel.material.uniforms.a.value=tun;if(ch)rigSpace()}
+
 /* ---------- pętla ---------- */
 let last=0,envDone=false;
 R.setAnimationLoop((now,fr)=>{const dt=Math.min((now-last)/1000||0,.05);last=now;tick(dt,fr);R.render(scene,cam)});
 function tick(dt,fr){time+=dt;
- if(xrOn){if(fr){const p=fr.getViewerPose(R.xr.getReferenceSpace());if(p){head.copy(p.transform.position);look.set(0,0,-1).applyQuaternion(vq.copy(p.transform.orientation))}}
+ if(xrOn){if(rigNew)rigRoom();if(fr){const p=fr.getViewerPose(R.xr.getReferenceSpace());if(p){head.copy(p.transform.position);look.set(0,0,-1).applyQuaternion(vq.copy(p.transform.orientation))}}
   vis(phase!=='scan'&&!peek);roomG.visible=!peek;if(phase==='scan')scanTick(fr,dt);HP[0].copy(head);ctrls.forEach((c,i)=>{c.userData.ln.visible=phase==='scan'||phase==='ship'||phase==='earth'&&stepN===3||fight==='pick'||armed&&!peek;if(c.userData.src)HP[i+1].setFromMatrixPosition(c.matrixWorld);else HP[i+1].set(0,-9,0)})}
  else{vis(true);if(phase==='title')titleCam();else walk(dt);cam.updateMatrixWorld();cam.getWorldPosition(head);cam.getWorldDirection(look);if(phase==='room'&&(roomT+=dt)>2.6){phase='morph';morph=0}}
  shipTick(dt);earthTick(dt);steamTick();sunAt(head.x,head.z);g7tick(dt);wear(dt);battle(dt);auto(dt);fxTick(dt);if(mars.visible)alive(dt);if(xrOn){sun.shadow.autoUpdate=false;sun.shadow.needsUpdate=(sk^=1)===1}else sun.shadow.autoUpdate=true;morphTick(dt);
  if(wind)wind.gain.value+=((phase==='mars'?.9:phase==='earth'?.35:0)-wind.gain.value)*Math.min(1,dt);
  if(msgT<1e8&&msgT>0&&(msgT-=dt)<=0)hush();
- if(panel.visible){const a=panel.position.clone().sub(head);a.y=0;if(a.normalize().dot(flat())<.8||panel.position.distanceTo(head)>2.2||panel.position.distanceTo(head)<.8)panel.userData.mv=1;if(panel.userData.mv){putPanel(Math.min(1,dt*4));const p=head.clone().addScaledVector(flat(),1.5);if(Math.hypot(p.x-panel.position.x,p.z-panel.position.z)<.08)panel.userData.mv=0}else panel.lookAt(head)}}
+ if(panel.visible){const a=panel.position.clone().sub(head);a.y=0;if(a.normalize().dot(flat())<.8||panel.position.distanceTo(head)>2.2||panel.position.distanceTo(head)<.8)panel.userData.mv=1;if(panel.userData.mv){putPanel(Math.min(1,dt*4));const p=head.clone().addScaledVector(flat(),1.5);if(Math.hypot(p.x-panel.position.x,p.z-panel.position.z)<.08)panel.userData.mv=0}else panel.lookAt(head)}
+ sticks(dt)}
 let roomT=0,sk=0;
 const small=()=>matchMedia('(max-width:680px)').matches;
 function titleCam(){cam.position.set(-1.15,1.5,-2.55);cam.lookAt(-1.3,1.33,-4.7);cam.position.x+=Math.sin(time*.25)*.06}
 function size(){if(R.xr.isPresenting)return;const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;cam.fov=w<h?80:70;if(phase==='title'){const p=$('#menu').getBoundingClientRect(),m=small();cam.fov=m?80:52;m?cam.setViewOffset(w,h,0,p.height/2,w,h):cam.setViewOffset(w,h,-p.width/2,0,w,h)}else cam.clearViewOffset();cam.updateProjectionMatrix()}
 addEventListener('resize',size);
-function title(){stopWar();hush();roomG.clear();td=[];tiles=null;guard=null;furn=[];morph=-1;marks.clear();wireRoom(null);ring.visible=false;phase='title';go2('mars');peek=false;mars.visible=roomG.visible=true;mars.position.set(0,0,0);$('#menu').hidden=false;$('#hud').hidden=true;try{document.exitPointerLock()}catch(e){}size()}
+function title(){rigReset();baseRef=null;stopWar();hush();roomG.clear();td=[];tiles=null;guard=null;furn=[];morph=-1;marks.clear();wireRoom(null);ring.visible=false;phase='title';go2('mars');peek=false;mars.visible=roomG.visible=true;mars.position.set(0,0,0);$('#menu').hidden=false;$('#hud').hidden=true;try{document.exitPointerLock()}catch(e){}size()}
 for(const n of[1,2,3])$('#l'+n).onclick=()=>{lvl=n;for(const k of[1,2,3])$('#l'+k).setAttribute('aria-pressed',k===n)};
 $('#play').onclick=()=>{audio();stopWar();$('#menu').hidden=true;$('#hud').hidden=false;greet=[0,0];buildRoom([[-2.5,-2],[2.5,-2],[2.5,2],[-2.5,2]],2.6,false);
  const s=new T.Group(),c=mat(0x2f6f7d,{roughness:1}),c2=mat(0x3f8796,{roughness:1});box(1.7,.34,.8,c,s,0,.22,0);box(1.7,.5,.2,c2,s,0,.55,-.3);for(const x of[-.8,.8])box(.16,.5,.8,c2,s,x,.34,0);addFurn(1.45,-1.4,1.7,.8,.6,0,s);
  const t=new T.Group(),wd=mat(0x8a5a3a);cyl(.4,.4,.05,wd,t,0,.55,0,32);cyl(.04,.2,.54,wd,t,0,.27,0);cyl(.05,.04,.1,OR,t,.1,.62,.05);addFurn(-1.6,-1.2,.75,.75,.55,0,t);
  cam.position.set(0,1.68,1.3);yaw=pitch=byaw=0;want=false;lift=0;wk=air=0;roomT=0;phase='room';size();say('To zwykły pokój','Za chwilę przestanie nim być.',2.4);lock()};
 $('#quit').onclick=title;
-$('#xr').onclick=async()=>{audio();try{const s=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['local-floor'],optionalFeatures:['plane-detection','hand-tracking']});cam.clearViewOffset();xrOn=true;greet=[0,0];$('#menu').hidden=true;sun.shadow.mapSize.set(1024,1024);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}R.xr.setFoveation&&R.xr.setFoveation(1);
-  await R.xr.setSession(s);s.addEventListener('end',()=>{xrOn=false;ctrls.forEach(c=>c.visible=false);title()});R.xr.getReferenceSpace().addEventListener('reset',beginScan);head.set(0,1.6,0);beginScan()}
+$('#xr').onclick=async()=>{audio();try{const s=await navigator.xr.requestSession('immersive-ar',{requiredFeatures:['local-floor'],optionalFeatures:['plane-detection','hand-tracking']});cam.clearViewOffset();xrOn=true;greet=[0,0];$('#menu').hidden=true;sun.shadow.mapSize.set(1024,1024);if(sun.shadow.map){sun.shadow.map.dispose();sun.shadow.map=null}R.xr.setFoveation&&R.xr.setFoveation(1);R.xr.setReferenceSpace(null);baseRef=null;
+  await R.xr.setSession(s);s.addEventListener('end',()=>{xrOn=false;ctrls.forEach(c=>c.visible=false);title()});baseRef=R.xr.getReferenceSpace();baseRef.addEventListener('reset',beginScan);head.set(0,1.6,0);beginScan()}
  catch(e){xrOn=false;title();$('#xrnote').textContent='Gogle odmówiły uruchomienia trybu MR. Otwórz grę bezpośrednio w przeglądarce Questa, z własnego adresu https. ('+(e.name||'błąd')+')'}};
 (async()=>{let ok=false;try{ok=!!navigator.xr&&await navigator.xr.isSessionSupported('immersive-ar')}catch(e){}$('#xr').hidden=!ok;if(ok)$('#play').className='alt';$('#xrnote').textContent=ok?'Zeskanujesz swój pokój. Najpierw odsuń z podłogi wszystko, o co można się potknąć.':'Tryb w goglach pojawi się, gdy otworzysz plik gry z adresu https w przeglądarce Questa 3. Tutaj działa podgląd.';if(phase==='title')size()})();
 document.fonts&&Promise.all([document.fonts.load(F1,'ąż'),document.fonts.load(F2,'ąż')]).catch(()=>{});
 /* odbicie Marsa w złotej szybie */
 A2.position.set(4.6,0,-9);titleCam();{const cc=new T.CubeCamera(.5,500,env);cc.position.set(-1.5,1.7,-4.2);scene.add(cc);A1.visible=A2.visible=false;alive(.001);const x=R.xr.enabled;R.xr.enabled=false;cc.update(R,scene);R.xr.enabled=x;A1.visible=A2.visible=true;scene.remove(cc)}
 const far7=()=>Math.hypot(G7.position.x-head.x,G7.position.z-head.z);
-window.misja={skip(v){shipT=v},get s(){return{g7:[G7.visible,...G7.position.toArray(),far7()],task,o2,resc,u:real(shipT),loose:loose.filter(b=>b.v).length,nb:loose.length,bott:bottles.map(b=>b.g.position.toArray()),tgt:task?ACT[task]().getWorldPosition(V()).toArray():null,steerX,place,stepN,shipT,launch,ring:ringAt.toArray(),btn:btn?btn.getWorldPosition(V()).toArray():null,rk:[earth.position.x+RK.x,16,earth.position.z+RK.z],phase,fight,wi,ammo:ammo.slice(),hp,wave,kills,pick:picks.map(q=>q.g.getWorldPosition(V()).toArray()),ents:ents.filter(e=>!e.dead).map(e=>[...e.g.position.toArray(),e.t]),morph,cam:cam.position.toArray(),head:head.toArray(),msg:cur,furn:furn.length,a1:A1.position.toArray(),a2:A2.position.toArray(),xrOn,calls:R.info.render.calls,tris:R.info.render.triangles}},tick,view(x,y,z,a,b){if(x!=null)cam.position.set(x,y,z);yaw=a;pitch=b}};
+window.misja={skip(v){shipT=v},get s(){return{rig:{...rig},poly:room&&room.poly,look:look.toArray(),marsP:mars.position.toArray(),earthP:earth.position.toArray(),g7:[G7.visible,...G7.position.toArray(),far7()],task,o2,resc,u:real(shipT),loose:loose.filter(b=>b.v).length,nb:loose.length,bott:bottles.map(b=>b.g.position.toArray()),tgt:task?ACT[task]().getWorldPosition(V()).toArray():null,steerX,place,stepN,shipT,launch,ring:ringAt.toArray(),btn:btn?btn.getWorldPosition(V()).toArray():null,rk:[earth.position.x+RK.x,16,earth.position.z+RK.z],phase,fight,wi,ammo:ammo.slice(),hp,wave,kills,pick:picks.map(q=>q.g.getWorldPosition(V()).toArray()),ents:ents.filter(e=>!e.dead).map(e=>[...e.g.position.toArray(),e.t]),morph,cam:cam.position.toArray(),head:head.toArray(),msg:cur,furn:furn.length,a1:A1.position.toArray(),a2:A2.position.toArray(),xrOn,calls:R.info.render.calls,tris:R.info.render.triangles}},tick,view(x,y,z,a,b){if(x!=null)cam.position.set(x,y,z);yaw=a;pitch=b}};
 title();
 }
 </script>
